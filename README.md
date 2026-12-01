@@ -15,6 +15,12 @@ No dependencies and no build step. You only need Node.js 18 or newer.
 
 Your data in `data/` is untouched by updates.
 
+### Windows: run in the background, always available
+
+- **`Hub-Autostart-einrichten.vbs`** (double-click once): the hub runs hidden, with no console window, and starts automatically at every Windows login. It fetches updates on each start. Then open http://localhost:3000 any time.
+- **`hub-im-hintergrund.vbs`**: restarts the hidden hub, for example to pick up updates immediately. The log is written to `data\hub.log`.
+- **`Hub-Autostart-entfernen.vbs`**: stops the hidden hub and removes the autostart. Your data is kept.
+
 ## Start manually
 
 ```bash
