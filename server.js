@@ -190,7 +190,56 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, HOST, () => {
-  console.log(`Projekt-Hub läuft auf http://localhost:${PORT}`);
-  console.log(`Daten: ${DATA_FILE}${process.env.HUB_PASSWORD ? ' · Passwortschutz aktiv' : ''}`);
+const OPEN_BROWSER = process.argv.includes('--open');
+
+function openBrowser(url) {
+  if (!OPEN_BROWSER) return;
+  const { exec } = require('child_process');
+  const cmd = process.platform === 'win32' ? `start "" "${url}"` : process.platform === 'darwin' ? `open "${url}"` : `xdg-open "${url}"`;
+  exec(cmd, () => {});
+}
+
+// Is a Projekt-Hub already answering on this port? Then just open it instead of starting a second copy.
+function isHubRunning(port) {
+  return new Promise((resolve) => {
+    const req = http.get({ host: '127.0.0.1', port, path: '/api/db', timeout: 1500 }, (res) => {
+      let body = '';
+      res.on('data', (c) => { body += c; });
+      res.on('end', () => { try { resolve(res.statusCode === 401 || 'projekte' in JSON.parse(body)); } catch { resolve(false); } });
+    });
+    req.on('error', () => resolve(false));
+    req.on('timeout', () => { req.destroy(); resolve(false); });
+  });
+}
+
+function listen(port, triesLeft) {
+  server.once('error', async (e) => {
+    if (e.code !== 'EADDRINUSE') {
+      console.error(`Server konnte nicht starten: ${e.message}`);
+      process.exit(1);
+    }
+    if (await isHubRunning(port)) {
+      console.log(`Der Projekt-Hub läuft bereits auf http://localhost:${port} – öffne ihn im Browser.`);
+      openBrowser(`http://localhost:${port}`);
+      return setTimeout(() => process.exit(0), 1500);
+    }
+    if (triesLeft > 0 && !process.env.PORT) {
+      console.log(`Port ${port} ist belegt – versuche ${port + 1} …`);
+      return listen(port + 1, triesLeft - 1);
+    }
+    console.error(`Port ${port} ist bereits von einem anderen Programm belegt. Anderen Port wählen, z. B.: set PORT=3100`);
+    process.exit(1);
+  });
+  server.listen(port, HOST);
+}
+
+server.once('listening', () => {
+  server.removeAllListeners('error');
+  const url = `http://localhost:${server.address().port}`;
+  console.log(`\n  ✔ Projekt-Hub läuft auf ${url}`);
+  console.log(`  Daten: ${DATA_FILE}${process.env.HUB_PASSWORD ? ' · Passwortschutz aktiv' : ''}`);
+  console.log('  Dieses Fenster offen lassen. Schliessen beendet den Hub.\n');
+  openBrowser(url);
 });
+
+listen(PORT, 10);

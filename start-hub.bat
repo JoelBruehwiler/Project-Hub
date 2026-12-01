@@ -1,5 +1,5 @@
 @echo off
-rem Projekt-Hub starten (Windows): holt zuerst Updates, dann startet der Server.
+rem Projekt-Hub starten (Windows): holt zuerst Updates, dann startet der Server und oeffnet den Browser.
 cd /d "%~dp0"
 title Projekt-Hub
 where git >nul 2>nul
@@ -11,12 +11,12 @@ if %errorlevel%==0 (
 )
 where node >nul 2>nul
 if not %errorlevel%==0 (
-  echo Node.js fehlt. Bitte installieren: https://nodejs.org
+  echo.
+  echo FEHLER: Node.js ist nicht installiert. Bitte von https://nodejs.org installieren ^(LTS^) und neu starten.
   pause
   exit /b 1
 )
-start "" cmd /c "timeout /t 2 >nul & start http://localhost:3000"
+node server.js --open
 echo.
-echo Hub laeuft auf http://localhost:3000 - dieses Fenster offen lassen.
-node server.js
+echo Der Hub wurde beendet. Falls oben ein Fehler steht, bitte an Claude schicken.
 pause
